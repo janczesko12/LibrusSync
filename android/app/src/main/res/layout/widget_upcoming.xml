@@ -69,61 +69,19 @@
         android:layout_marginTop="9dp"
         android:background="@drawable/widget_empty_background"
         android:padding="11dp"
-        android:text="Połącz konto Librus, aby zobaczyć terminy"
+        android:text="Brak nadchodzących prac • połącz konto Librus"
         android:textColor="#292633"
         android:textSize="12sp"
-        android:visibility="visible" />
+        android:visibility="gone" />
 
-    <LinearLayout
-        android:id="@+id/widget_events"
+    <ListView
+        android:id="@+id/widget_events_list"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:layout_marginTop="8dp"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <TextView
-            android:id="@+id/widget_event_1"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
-            android:background="@drawable/widget_event_background"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="8dp"
-            android:textColor="#191825"
-            android:textSize="12sp"
-            android:maxLines="2" />
-
-        <TextView
-            android:id="@+id/widget_event_2"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
-            android:background="@drawable/widget_event_background"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="8dp"
-            android:textColor="#191825"
-            android:textSize="12sp"
-            android:maxLines="2" />
-
-        <TextView
-            android:id="@+id/widget_event_3"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/widget_event_background"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="8dp"
-            android:textColor="#191825"
-            android:textSize="12sp"
-            android:maxLines="2" />
-    </LinearLayout>
-
-    <TextView
-        android:id="@+id/widget_footer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="7dp"
-        android:text="Dotknij, aby otworzyć aplikację"
-        android:textColor="#777384"
-        android:textSize="10sp" />
+        android:divider="#00000000"
+        android:dividerHeight="5dp"
+        android:cacheColorHint="#00000000"
+        android:scrollbars="vertical" />
 </LinearLayout>

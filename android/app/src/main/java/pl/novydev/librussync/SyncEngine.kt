@@ -40,20 +40,36 @@ object SyncEngine {
 data class ResultSummary(val success: Boolean, val message: String, val count: Int)
 
 object ReminderScheduler {
+    private val reminderDays = listOf(7, 2)
+
     fun schedule(context: Context, profile: String, events: List<SchoolEvent>) {
         val workManager = WorkManager.getInstance(context)
         val reminderTag = "reminders_$profile"
-        events.forEach { event ->
-            val now = System.currentTimeMillis()
-            val dayBefore = event.timestamp - TimeUnit.HOURS.toMillis(24)
-            val hourBefore = event.timestamp - TimeUnit.HOURS.toMillis(1)
-            val trigger = if (dayBefore > now + 60_000) dayBefore else hourBefore
-            if (trigger <= now || event.timestamp <= now) return@forEach
-            val data = Data.Builder().putString("profile", profile).putString("event_id", event.id)
-                .putString("title", event.title).putLong("timestamp", event.timestamp).build()
-            val request = OneTimeWorkRequestBuilder<ReminderWorker>().setInputData(data)
-                .addTag(reminderTag).setInitialDelay(trigger - now, TimeUnit.MILLISECONDS).build()
-            workManager.enqueueUniqueWork("reminder_${profile}_${event.id.hashCode()}_${event.timestamp}", ExistingWorkPolicy.KEEP, request)
+        val now = System.currentTimeMillis()
+
+        events.filter { it.isUpcoming }.forEach { event ->
+            reminderDays.forEach reminderLoop@{ daysBefore ->
+                val trigger = event.timestamp - TimeUnit.DAYS.toMillis(daysBefore.toLong())
+                // Nie wysyłaj zaległych przypomnień, np. po pierwszym podłączeniu konta.
+                if (trigger <= now + 60_000L) return@reminderLoop
+
+                val data = Data.Builder()
+                    .putString("profile", profile)
+                    .putString("event_id", event.id)
+                    .putString("title", event.title)
+                    .putLong("timestamp", event.timestamp)
+                    .putInt("days_before", daysBefore)
+                    .build()
+
+                val request = OneTimeWorkRequestBuilder<ReminderWorker>()
+                    .setInputData(data)
+                    .addTag(reminderTag)
+                    .setInitialDelay(trigger - now, TimeUnit.MILLISECONDS)
+                    .build()
+
+                val uniqueName = "reminder_${profile}_${event.id.hashCode()}_${event.timestamp}_${daysBefore}d"
+                workManager.enqueueUniqueWork(uniqueName, ExistingWorkPolicy.KEEP, request)
+            }
         }
     }
 }

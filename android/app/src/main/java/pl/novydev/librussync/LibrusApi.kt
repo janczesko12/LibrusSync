@@ -103,7 +103,7 @@ class LibrusApi {
         for (index in 0 until rows.length()) {
             val row = rows.optJSONObject(index) ?: continue
             val event = mapEvent(row, categories, subjects) ?: continue
-            if (event.isUpcoming && isAssessment(event)) {
+            if (event.isUpcoming) {
                 result += event
             }
         }
@@ -256,13 +256,6 @@ class LibrusApi {
             endTimestamp = timestamp + if (hasTime) TimeUnit.HOURS.toMillis(1) else TimeUnit.DAYS.toMillis(1),
             notes = notes
         )
-    }
-
-    private fun isAssessment(event: SchoolEvent): Boolean {
-        val text = "${event.title} ${event.category} ${event.notes}".lowercase()
-            .replace('ó', 'o').replace('ł', 'l').replace('ą', 'a').replace('ę', 'e')
-            .replace('ś', 's').replace('ć', 'c').replace('ż', 'z').replace('ź', 'z')
-        return listOf("sprawdzian", "kartkowka", "praca klasowa", "test", "egzamin", "spr.").any { text.contains(it) }
     }
 
     private fun nameMap(payload: JSONObject, key: String): Map<String, String> {

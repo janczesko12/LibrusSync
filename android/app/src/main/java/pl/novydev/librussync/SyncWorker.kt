@@ -22,10 +22,26 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val profile = inputData.getString("profile") ?: return Result.failure()
         val eventId = inputData.getString("event_id") ?: return Result.failure()
         val timestamp = inputData.getLong("timestamp", 0L)
-        val event = AgendaStore.allEvents(applicationContext, profile).firstOrNull { it.id == eventId && it.timestamp == timestamp }
-        if (event != null) Notifications.show(applicationContext,
-            "Nadchodząca praca • ${AgendaStore.profileName(applicationContext, profile)}",
-            "${event.title} • ${AgendaStore.profileName(applicationContext, profile)}", (profile + eventId + "reminder").hashCode())
+        val daysBefore = inputData.getInt("days_before", -1)
+        val event = AgendaStore.allEvents(applicationContext, profile)
+            .firstOrNull { it.id == eventId && it.timestamp == timestamp }
+
+        if (event != null) {
+            val reminderLabel = when (daysBefore) {
+                7 -> "Za tydzień"
+                2 -> "Za 2 dni"
+                else -> "Nadchodząca praca"
+            }
+            val subject = event.subject.ifBlank { event.category.ifBlank { "Praca szkolna" } }
+            val message = "$subject • $reminderLabel • ${event.dateLabel}\n${event.title}"
+            val notificationId = (profile + eventId + timestamp + daysBefore).hashCode()
+            Notifications.show(
+                applicationContext,
+                "Przypomnienie o pracy • ${AgendaStore.profileName(applicationContext, profile)}",
+                message,
+                notificationId
+            )
+        }
         return Result.success()
     }
 }

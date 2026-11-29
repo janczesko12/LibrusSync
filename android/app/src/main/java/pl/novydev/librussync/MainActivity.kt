@@ -116,7 +116,7 @@ private fun LibrusSyncApp(context: Context) {
                         Text("Sprawdziany i kartkówki • Android", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     }
                     Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(50)) {
-                        Text("1.0.3", Modifier.padding(horizontal = 12.dp, vertical = 7.dp), color = Purple, fontSize = 12.sp)
+                        Text("1.0.7", Modifier.padding(horizontal = 12.dp, vertical = 7.dp), color = Purple, fontSize = 12.sp)
                     }
                 }
 
@@ -154,11 +154,8 @@ private fun LibrusSyncApp(context: Context) {
                                 }
                             } else {
                                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    visibleEvents.take(5).forEach { event ->
-                                        EventRow(event)
-                                    }
-                                    if (visibleEvents.size > 5) {
-                                        Text("i jeszcze ${visibleEvents.size - 5} kolejnych…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                                    visibleEvents.forEach { event ->
+                                        EventRow(event, profile)
                                     }
                                 }
                             }
@@ -279,21 +276,36 @@ private fun ProfileButton(label: String, selected: Boolean, modifier: Modifier, 
 }
 
 @Composable
-private fun EventRow(event: SchoolEvent) {
+private fun EventRow(event: SchoolEvent, profile: String) {
     Surface(
         modifier = Modifier.fillMaxWidth().animateContentSize(),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = SubjectColors.background(event.subject, profile),
         shape = RoundedCornerShape(16.dp)
     ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                modifier = Modifier.width(4.dp).heightIn(min = 38.dp),
+                color = SubjectColors.accent(event.subject, profile),
+                shape = RoundedCornerShape(4.dp)
+            ) {
+                Spacer(Modifier.height(38.dp))
+            }
+            Spacer(Modifier.width(9.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(event.subject.ifBlank { event.category.ifBlank { "Praca szkolna" } }, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
-                Text(event.title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 2)
+                Text(
+                    event.subject.ifBlank { event.category.ifBlank { "Praca szkolna" } },
+                    color = Color(0xFF272432),
+                    fontSize = 14.sp
+                )
+                Text(event.title, color = Color(0xFF5E5A67), fontSize = 11.sp, maxLines = 2)
             }
             Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(event.countdown, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
-                Text(event.dateLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                Text(event.countdown, color = SubjectColors.accent(event.subject, profile), fontSize = 12.sp)
+                Text(event.dateLabel, color = Color(0xFF77727F), fontSize = 11.sp)
             }
         }
     }
