@@ -57,8 +57,19 @@ struct LibrusSyncUpcomingWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: LibrusSyncWidgetEntry
 
+    // Events arrive sorted by start date. Do not skip homework in favor of
+    // a later assessment: the widget must show the genuinely next item.
     private var nextEvent: AgendaEvent? {
-        entry.events.first(where: \.isAssessment) ?? entry.events.first
+        entry.events.first
+    }
+
+    private var visibleEvents: [AgendaEvent] {
+        let limit = family == .systemSmall ? 2 : (family == .systemLarge ? 6 : 3)
+        return Array(entry.events.prefix(limit))
+    }
+
+    private var hiddenEventsCount: Int {
+        max(0, entry.events.count - visibleEvents.count)
     }
 
     private var daysUntilNextEvent: Int {
@@ -102,57 +113,14 @@ struct LibrusSyncUpcomingWidgetView: View {
                 Image(systemName: "calendar.badge.clock")
                 Text("LIBRUSSYNC").tracking(0.8)
                 Spacer(minLength: 0)
+                Text("\(entry.events.count)")
             }
             .font(.system(size: family == .systemSmall ? 9 : 10, weight: .bold))
             .foregroundStyle(.white.opacity(0.82))
             .lineLimit(1)
             .minimumScaleFactor(0.75)
 
-            if let event = nextEvent {
-                Text(event.isAssessment
-                     ? (family == .systemSmall ? "SPRAWDZIAN" : "NAJBLIŻSZY SPRAWDZIAN")
-                     : (family == .systemSmall ? "WYDARZENIE" : "NAJBLIŻSZE WYDARZENIE"))
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.78))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-
-                Text(event.title)
-                    .font(.system(size: family == .systemSmall ? 15 : 18, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .lineLimit(family == .systemSmall ? 3 : 2)
-                    .minimumScaleFactor(0.78)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Spacer(minLength: 0)
-
-                if family == .systemSmall {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(event.countdownLabel)
-                            .font(.system(size: 17, weight: .heavy, design: .rounded))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                            .foregroundStyle(.white)
-                        Text(event.startDate.formatted(.dateTime.locale(Locale(identifier: "pl_PL")).day().month(.abbreviated)))
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.white.opacity(0.82))
-                            .lineLimit(1)
-                    }
-                } else {
-                    HStack(alignment: .lastTextBaseline, spacing: 8) {
-                        Text(event.countdownLabel)
-                            .font(.system(size: 22, weight: .heavy, design: .rounded))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                        Spacer(minLength: 0)
-                        Text(event.startDate.formatted(.dateTime.locale(Locale(identifier: "pl_PL")).day().month(.abbreviated)))
-                            .font(.caption.weight(.semibold))
-                            .lineLimit(1)
-                            .fixedSize()
-                    }
-                    .foregroundStyle(.white)
-                }
-            } else {
+            if entry.events.isEmpty {
                 Spacer(minLength: 0)
                 Text("Brak nadchodzących wydarzeń")
                     .font(.headline.weight(.bold))
@@ -163,11 +131,75 @@ struct LibrusSyncUpcomingWidgetView: View {
                     .foregroundStyle(.white.opacity(0.82))
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
+            } else {
+                Text("NAJBLIŻSZE WYDARZENIA")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.78))
+                    .lineLimit(1)
+
+                VStack(alignment: .leading, spacing: family == .systemSmall ? 5 : 7) {
+                    ForEach(Array(visibleEvents.enumerated()), id: \.element.uid) { index, event in
+                        eventRow(event)
+                        if index < visibleEvents.count - 1 {
+                            Rectangle()
+                                .fill(Color.white.opacity(0.16))
+                                .frame(height: 1)
+                        }
+                    }
+                }
+
+                Spacer(minLength: 0)
+                if hiddenEventsCount > 0 {
+                    Text("+\(hiddenEventsCount) kolejnych wydarzeń — otwórz aplikację")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.78))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(family == .systemSmall ? 12 : 16)
     }
+
+    private func eventRow(_ event: AgendaEvent) -> some View {
+        HStack(alignment: .center, spacing: 7) {
+            Image(systemName: event.isAssessment ? "graduationcap.fill" : "calendar")
+                .font(.system(size: family == .systemSmall ? 13 : 15, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.95))
+                .frame(width: 18)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(event.title)
+                    .font(.system(size: family == .systemSmall ? 11 : 13, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .lineLimit(family == .systemSmall ? 2 : 1)
+                    .minimumScaleFactor(0.78)
+
+                HStack(spacing: 3) {
+                    Text(event.startDate.formatted(.dateTime.locale(Locale(identifier: "pl_PL")).weekday(.abbreviated).day().month(.abbreviated)))
+                    Text("·")
+                    Text(event.timeLabel)
+                }
+                .font(.system(size: family == .systemSmall ? 8 : 9, weight: .medium))
+                .foregroundStyle(.white.opacity(0.78))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            }
+
+            Spacer(minLength: 2)
+
+            // WidgetKit updates relative date Text without waiting for a new
+            // timeline snapshot, so "Za 7 dni" does not stay stale for days.
+            Text(event.startDate, style: .relative)
+                .font(.system(size: family == .systemSmall ? 9 : 10, weight: .bold))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: family == .systemSmall ? 48 : 62, alignment: .trailing)
+        }
+    }
+
     private var circularLockScreenView: some View {
         VStack(spacing: 1) {
             Image(systemName: nextEvent?.isAssessment == true ? "pencil.and.list.clipboard" : "calendar")
@@ -232,6 +264,7 @@ struct LibrusSyncUpcomingWidget: Widget {
         .supportedFamilies([
             .systemSmall,
             .systemMedium,
+            .systemLarge,
             .accessoryCircular,
             .accessoryRectangular,
             .accessoryInline
