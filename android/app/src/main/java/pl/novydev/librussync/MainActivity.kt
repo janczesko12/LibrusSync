@@ -113,7 +113,7 @@ private fun LibrusSyncApp(context: Context) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("LibrusSync", fontSize = 28.sp, color = MaterialTheme.colorScheme.onBackground)
-                        Text("Sprawdziany i kartkówki • Android", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                        Text("Prace szkolne • Android", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     }
                     Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(50)) {
                         Text("1.0.7", Modifier.padding(horizontal = 12.dp, vertical = 7.dp), color = Purple, fontSize = 12.sp)
@@ -149,7 +149,7 @@ private fun LibrusSyncApp(context: Context) {
                         AnimatedContent(targetState = events, label = "assessment-list") { visibleEvents ->
                             if (visibleEvents.isEmpty()) {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("Nie ma jeszcze pobranych sprawdzianów ani kartkówek.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("Nie ma jeszcze pobranych prac ani terminów.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text("Połącz konto Librus, aby pobrać terminy.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                                 }
                             } else {

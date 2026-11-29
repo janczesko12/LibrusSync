@@ -5,6 +5,10 @@ import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 
 object SyncEngine {
@@ -49,9 +53,26 @@ object ReminderScheduler {
 
         events.filter { it.isUpcoming }.forEach { event ->
             reminderDays.forEach reminderLoop@{ daysBefore ->
-                val trigger = event.timestamp - TimeUnit.DAYS.toMillis(daysBefore.toLong())
-                // Nie wysyłaj zaległych przypomnień, np. po pierwszym podłączeniu konta.
-                if (trigger <= now + 60_000L) return@reminderLoop
+                val trigger = if (event.isAllDay) {
+                    // Librus często zapisuje pracę tylko jako datę, bez godziny.
+                    // W takim przypadku przypomnienie ustaw na 08:00 danego dnia.
+                    val zone = ZoneId.systemDefault()
+                    val today = LocalDate.now(zone)
+                    val dueDate = Instant.ofEpochMilli(event.timestamp).atZone(zone).toLocalDate()
+                    val reminderDate = dueDate.minusDays(daysBefore.toLong())
+                    if (reminderDate.isBefore(today)) {
+                        null
+                    } else {
+                        val morning = reminderDate.atTime(LocalTime.of(8, 0))
+                            .atZone(zone).toInstant().toEpochMilli()
+                        maxOf(morning, now + 60_000L)
+                    }
+                } else {
+                    event.timestamp - TimeUnit.DAYS.toMillis(daysBefore.toLong())
+                }
+                // Nie wysyłaj zaległych przypomnień. Jeśli pracę dodano w dniu
+                // przypomnienia po 08:00, przypomnienie zostanie wysłane zaraz po synchronizacji.
+                if (trigger == null || trigger <= now + 60_000L) return@reminderLoop
 
                 val data = Data.Builder()
                     .putString("profile", profile)

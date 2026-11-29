@@ -12,7 +12,7 @@
     <View
         android:id="@+id/widget_event_accent"
         android:layout_width="4dp"
-        android:layout_height="match_parent"
+        android:layout_height="42dp"
         android:background="#FF817C94" />
 
     <LinearLayout

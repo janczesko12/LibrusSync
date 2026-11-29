@@ -10,11 +10,11 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
 object Notifications {
-    private const val CHANNEL_ID = "librussync_assessments"
+    private const val CHANNEL_ID = "librussync_schoolwork"
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, "Sprawdziany i kartkówki", NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { description = "Przypomnienia o najbliższych pracach z Librusa" }
+            val channel = NotificationChannel(CHANNEL_ID, "Prace szkolne", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Przypomnienia o wszystkich nadchodzących pracach z Librusa" }
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
     }
