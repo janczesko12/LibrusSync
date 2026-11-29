@@ -10,7 +10,9 @@ import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 
-class UpcomingWidget : AppWidgetProvider() {
+open class UpcomingWidget : AppWidgetProvider() {
+    open val widgetLayoutResource: Int = R.layout.widget_upcoming
+    open val fixedVisibleRows: Int? = null
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == ACTION_NEXT || intent.action == ACTION_PREVIOUS) {
@@ -34,7 +36,7 @@ class UpcomingWidget : AppWidgetProvider() {
         val widgetPrefs = context.getSharedPreferences("librussync", Context.MODE_PRIVATE)
         val profile = widgetPrefs.getString("active_profile", "janek") ?: "janek"
         val events = AgendaStore.allEvents(context, profile)
-        val views = RemoteViews(context.packageName, R.layout.widget_upcoming)
+        val views = RemoteViews(context.packageName, widgetLayoutResource)
         views.setTextViewText(R.id.widget_student, AgendaStore.profileName(context, profile))
 
         val previous = PendingIntent.getBroadcast(context, id * 10 + 1,
@@ -48,7 +50,7 @@ class UpcomingWidget : AppWidgetProvider() {
 
         val rowIds = listOf(R.id.widget_event_1, R.id.widget_event_2, R.id.widget_event_3)
         val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)
-        val visibleRows = when {
+        val visibleRows = fixedVisibleRows ?: when {
             minHeight >= 190 -> 3
             minHeight >= 135 -> 2
             else -> 1
@@ -84,14 +86,32 @@ class UpcomingWidget : AppWidgetProvider() {
         const val ACTION_PREVIOUS = "pl.novydev.librussync.WIDGET_PREVIOUS"
         fun refresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, UpcomingWidget::class.java))
-            if (ids.isNotEmpty()) {
-                val intent = Intent(context, UpcomingWidget::class.java).apply {
-                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+            val providers = listOf(
+                UpcomingWidget::class.java,
+                UpcomingWidget2x1::class.java,
+                UpcomingWidget2x2::class.java
+            )
+            providers.forEach { provider ->
+                val ids = manager.getAppWidgetIds(ComponentName(context, provider))
+                if (ids.isNotEmpty()) {
+                    val intent = Intent(context, provider).apply {
+                        action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                    }
+                    context.sendBroadcast(intent)
                 }
-                context.sendBroadcast(intent)
             }
         }
     }
+}
+
+
+class UpcomingWidget2x1 : UpcomingWidget() {
+    override val widgetLayoutResource: Int = R.layout.widget_upcoming_2x1
+    override val fixedVisibleRows: Int? = 1
+}
+
+class UpcomingWidget2x2 : UpcomingWidget() {
+    override val widgetLayoutResource: Int = R.layout.widget_upcoming_2x2
+    override val fixedVisibleRows: Int? = 2
 }
