@@ -138,9 +138,9 @@ struct LibrusSyncUpcomingWidgetView: View {
                     .lineLimit(1)
 
                 VStack(alignment: .leading, spacing: family == .systemSmall ? 5 : 7) {
-                    ForEach(Array(visibleEvents.enumerated()), id: \.element.uid) { index, event in
+                    ForEach(visibleEvents) { event in
                         eventRow(event)
-                        if index < visibleEvents.count - 1 {
+                        if event.uid != visibleEvents.last?.uid {
                             Rectangle()
                                 .fill(Color.white.opacity(0.16))
                                 .frame(height: 1)
