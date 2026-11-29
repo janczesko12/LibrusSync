@@ -10,5 +10,13 @@
    <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
    <meta-data android:name="android.appwidget.provider" android:resource="@xml/upcoming_widget_info"/>
   </receiver>
+  <receiver android:name=".UpcomingWidget2x1" android:exported="true" android:label="LibrusSync – widget 2×1">
+   <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/upcoming_widget_2x1_info"/>
+  </receiver>
+  <receiver android:name=".UpcomingWidget2x2" android:exported="true" android:label="LibrusSync – widget 2×2">
+   <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/upcoming_widget_2x2_info"/>
+  </receiver>
  </application>
 </manifest>
