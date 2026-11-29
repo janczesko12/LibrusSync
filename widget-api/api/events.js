@@ -29,25 +29,41 @@ function bearer(request) {
   const match = typeof value === "string" ? value.match(/^Bearer ([A-Za-z0-9_-]{40,64})$/) : null;
   return match ? match[1] : null;
 }
+
+// Accept both the numeric Date representation emitted by Swift JSONEncoder and
+// ISO-8601 strings. Swift Date values are seconds-based, while JS Date.parse is ms-based.
+function normalizeTimestamp(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string") {
+    const parsed = Date.parse(value);
+    if (Number.isFinite(parsed)) return parsed / 1000;
+  }
+  return null;
+}
+
 function normalizeEvents(value) {
   if (!Array.isArray(value) || value.length > 30) return null;
   const result = [];
   for (const event of value) {
-    if (!event || typeof event !== "object" ||
-        typeof event.uid !== "string" || event.uid.length > 500 ||
-        typeof event.title !== "string" || event.title.length > 300 ||
-        typeof event.startDate !== "number" || !Number.isFinite(event.startDate) ||
-        typeof event.endDate !== "number" || !Number.isFinite(event.endDate) ||
-        typeof event.notes !== "string" || event.notes.length > 3000 ||
-        typeof event.isAllDay !== "boolean") return null;
-    result.push({
-      uid: event.uid,
-      title: event.title,
-      startDate: event.startDate,
-      endDate: event.endDate,
-      notes: event.notes,
-      isAllDay: event.isAllDay
-    });
+    if (!event || typeof event !== "object" || Array.isArray(event)) return null;
+
+    const startDate = normalizeTimestamp(event.startDate);
+    if (startDate === null) return null;
+    const parsedEnd = normalizeTimestamp(event.endDate);
+    const endDate = parsedEnd !== null && parsedEnd >= startDate
+      ? parsedEnd
+      : startDate + 3600;
+
+    const title = typeof event.title === "string" ? event.title.trim().slice(0, 300) : "";
+    const uid = typeof event.uid === "string" ? event.uid.trim().slice(0, 500) : "";
+    if (!title || !uid) return null;
+
+    // Notes and isAllDay are optional in older app builds. Normalize them rather
+    // than rejecting the entire batch because one event omits an optional field.
+    const notes = typeof event.notes === "string" ? event.notes.slice(0, 3000) : "";
+    const isAllDay = typeof event.isAllDay === "boolean" ? event.isAllDay : false;
+
+    result.push({ uid, title, startDate, endDate, notes, isAllDay });
   }
   return result;
 }
